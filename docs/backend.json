@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user in the Habitual application.",
+      "description": "Represents a user in the HabitZero application.",
       "properties": {
         "id": {
           "type": "string",
@@ -412,8 +412,8 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Habitual app. The core principle is to avoid `get()` calls in security rules by using a hierarchical data model. This structure leverages path-based ownership for user-specific data (habits, events) and separates public, read-only data (templates), simplifying security rules and enhancing performance.\n\n1.  **Users Collection (`/users/{userId}`):** Stores private user profiles. Access is restricted to the document owner, preventing user enumeration.\n\n2.  **Habits Subcollection (`/users/{userId}/habits/{habitId}`):** Nests habits directly under the user who owns them. This ensures that a user can only access their own habits, and rules can enforce this without needing to inspect document data.\n\n3.  **HabitEvents Subcollection (`/users/{userId}/habits/{habitId}/events/{eventId}`):** Further nests events under the specific habit they belong to. This maintains clear ownership and allows for efficient querying of events for a single habit.\n\n4.  **HabitTemplates Collection (`/habitTemplates/{templateId}`):** A top-level collection for public, read-only templates. This separation of public and private data is a key security best practice.\n\nThis design enforces strict data ownership, simplifies security rules by leveraging path-based checks (`isOwner(userId)`), and creates a scalable and maintainable data model for the application."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the HabitZero app. The core principle is to avoid `get()` calls in security rules by using a hierarchical data model. This structure leverages path-based ownership for user-specific data (habits, events) and separates public, read-only data (templates), simplifying security rules and enhancing performance.\n\n1.  **Users Collection (`/users/{userId}`):** Stores private user profiles. Access is restricted to the document owner, preventing user enumeration.\n\n2.  **Habits Subcollection (`/users/{userId}/habits/{habitId}`):** Nests habits directly under the user who owns them. This ensures that a user can only access their own habits, and rules can enforce this without needing to inspect document data.\n\n3.  **HabitEvents Subcollection (`/users/{userId}/habits/{habitId}/events/{eventId}`):** Further nests events under the specific habit they belong to. This maintains clear ownership and allows for efficient querying of events for a single habit.\n\n4.  **HabitTemplates Collection (`/habitTemplates/{templateId}`):** A top-level collection for public, read-only templates. This separation of public and private data is a key security best practice.\n\nThis design enforces strict data ownership, simplifies security rules by leveraging path-based checks (`isOwner(userId)`), and creates a scalable and maintainable data model for the application."
   }
 }
 
-  
+    

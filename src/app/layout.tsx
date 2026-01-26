@@ -6,7 +6,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import AuthHandler from '@/components/auth/auth-handler';
 
 export const metadata: Metadata = {
-  title: 'Habitual',
+  title: 'HabitZero',
   description: 'Track your habits, build a better you.',
 };
 
@@ -36,3 +36,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    
