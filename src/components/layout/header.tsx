@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Leaf, PlusCircle } from 'lucide-react';
+import { Ban, PlusCircle } from 'lucide-react';
 
 export default function Header() {
   return (
@@ -8,7 +8,7 @@ export default function Header() {
       <div className="container flex h-14 items-center">
         <div className="mr-4 flex items-center">
           <Link href="/" className="flex items-center space-x-2">
-            <Leaf className="h-6 w-6 text-primary" />
+            <Ban className="h-6 w-6 text-primary" />
             <span className="font-bold text-lg font-headline">HabitZero</span>
           </Link>
         </div>
@@ -24,5 +24,3 @@ export default function Header() {
     </header>
   );
 }
-
-    
