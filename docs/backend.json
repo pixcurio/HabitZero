@@ -28,8 +28,13 @@
           "description": "Indicates whether the user has completed onboarding."
         },
         "preferences": {
-          "type": "string",
-          "description": "Users preferences of micro-support cadence."
+          "type": "object",
+          "description": "User preferences for aspects like micro-support cadence.",
+          "properties": {
+            "microSupportCadence": {
+              "type": "string"
+            }
+          }
         }
       },
       "required": [
@@ -90,7 +95,11 @@
           "type": "array",
           "description": "An array of laps, each representing a period of sustained habit maintenance.",
           "items": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "days": { "type": "number" },
+              "endedAt": { "type": "string", "format": "date-time" }
+            }
           }
         },
         "negativeEventCount": {
@@ -100,6 +109,10 @@
         "relapseRiskScore": {
           "type": "number",
           "description": "The relapse risk score for the habit."
+        },
+        "relapseRiskLevel": {
+            "type": "string",
+            "description": "The relapse risk level for the habit (low, moderate, high)."
         },
         "templateId": {
           "type": "string",
@@ -162,6 +175,13 @@
           "type": "string",
           "description": "The difficulty level this template is designed for (Simple, Moderate, Deep)."
         },
+        "difficultyScoreRange": {
+            "type": "object",
+            "properties": {
+                "min": { "type": "number" },
+                "max": { "type": "number" }
+            }
+        },
         "defaultTargetDays": {
           "type": "number",
           "description": "The default target number of days for this template."
@@ -185,44 +205,37 @@
         "recommendedReplacements": {
           "type": "array",
           "description": "An array of recommended replacements for the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
+        },
+        "recommendedSupportingActions": {
+            "type": "array",
+            "description": "An array of recommended supporting actions for the habit.",
+            "items": { "type": "string" }
         },
         "microSupportMessages": {
           "type": "array",
           "description": "An array of micro-support messages associated with the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "triggerTags": {
           "type": "array",
           "description": "An array of trigger tags associated with the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "cravingQuestions": {
           "type": "array",
           "description": "An array of questions related to cravings associated with the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "relapseOrMissQuestions": {
           "type": "array",
           "description": "An array of questions related to relapses or misses associated with the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "strategyBlocks": {
           "type": "array",
           "description": "An array of strategy blocks associated with the habit.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "version": {
           "type": "number",
@@ -289,9 +302,7 @@
         "triggerTags": {
           "type": "array",
           "description": "An array of trigger tags associated with the event.",
-          "items": {
-            "type": "string"
-          }
+          "items": { "type": "string" }
         },
         "resisted": {
           "type": "boolean",
@@ -312,10 +323,6 @@
         "habitId",
         "userId",
         "type",
-        "intensity",
-        "triggerTags",
-        "resisted",
-        "note",
         "createdAt"
       ]
     }
@@ -405,6 +412,8 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Habitual app.  The core principle is to avoid `get()` calls in security rules by denormalizing relevant data. The structure leverages path-based ownership for user-specific data and ensures all documents within a collection share the same security requirements.\n\n1.  **Users Collection:** Stores user profiles with essential information like `displayName`, `timezone`, and `preferences`. This collection is straightforward, with each document representing a single user.\n\n2.  **Habits Collection:** Uses a hierarchical path `/users/{userId}/habits/{habitId}` to establish clear ownership.  Each habit document contains all necessary data for its lifecycle, including `userId`, `name`, `habitType`, scoring details (`difficultyScore`, `difficultyLevel`), progress tracking (`targetDays`, `currentStreakDays`), and references to habit templates (`templateId`).\n\n3.  **HabitTemplates Collection:**  Stores pre-defined habit templates, reducing redundant AI calls and ensuring consistency across similar habits. Templates contain comprehensive data, including cue-routine-reward structures, motivation/friction templates, and micro-support messages.\n\n4.  **HabitEvents Collection:**  Stored under `/users/{userId}/habits/{habitId}/events/{eventId}` to associate events directly with specific habits and users. This structure is scalable and ensures that event data is readily accessible for calculations and analytics.\n\n**Authorization Independence and QAPs:**\n\n*   **Authorization Independence:** The hierarchical structure `/users/{userId}/habits/{habitId}` ensures that access to `habits` and `habitEvents` is solely based on the `userId` in the path, matching `request.auth.uid`. There are no `get()` calls required to authorize access based on parent document data.\n*   **QAPs (Rules are not Filters):** Secure `list` operations are supported by the hierarchical structure. Rules can efficiently filter and allow listing habits and events based on `request.auth.uid` without needing to inspect document content, avoiding the 'rules are not filters' problem.\n\nThis design enforces clear ownership, simplifies security rules, and enhances scalability and maintainability."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Habitual app. The core principle is to avoid `get()` calls in security rules by using a hierarchical data model. This structure leverages path-based ownership for user-specific data (habits, events) and separates public, read-only data (templates), simplifying security rules and enhancing performance.\n\n1.  **Users Collection (`/users/{userId}`):** Stores private user profiles. Access is restricted to the document owner, preventing user enumeration.\n\n2.  **Habits Subcollection (`/users/{userId}/habits/{habitId}`):** Nests habits directly under the user who owns them. This ensures that a user can only access their own habits, and rules can enforce this without needing to inspect document data.\n\n3.  **HabitEvents Subcollection (`/users/{userId}/habits/{habitId}/events/{eventId}`):** Further nests events under the specific habit they belong to. This maintains clear ownership and allows for efficient querying of events for a single habit.\n\n4.  **HabitTemplates Collection (`/habitTemplates/{templateId}`):** A top-level collection for public, read-only templates. This separation of public and private data is a key security best practice.\n\nThis design enforces strict data ownership, simplifies security rules by leveraging path-based checks (`isOwner(userId)`), and creates a scalable and maintainable data model for the application."
   }
 }
+
+  
