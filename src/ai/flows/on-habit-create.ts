@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const OnHabitCreateInputSchema = z.object({
+const OnHabitCreateInputSchema = z.object({
   habitType: z.enum(["build", "break"]),
   name: z.string(),
   frequency: z.string(),
@@ -21,7 +21,7 @@ export const OnHabitCreateInputSchema = z.object({
 });
 export type OnHabitCreateInput = z.infer<typeof OnHabitCreateInputSchema>;
 
-export const OnHabitCreateOutputSchema = z.object({
+const OnHabitCreateOutputSchema = z.object({
   normalizedType: z.string().describe('A lowercase, snake_cased version of the habit name (e.g., "late_night_scrolling").'),
   difficultyScore: z.number().describe('The total difficulty score calculated from the rubric.'),
   difficultyLevel: z.enum(['Simple', 'Moderate', 'Deep']).describe("The habit's difficulty level."),
