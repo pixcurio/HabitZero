@@ -17,43 +17,38 @@ import { Plus, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from '../ui/badge';
-import { doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { handleIncrement, logCraving } from '@/lib/habit-actions';
 
 export default function HabitCard({ habit }: { habit: Habit }) {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  const progress = habit.currentStreakDays;
-  const goal = habit.targetDays;
   const isCompleted = habit.status === 'completed';
 
-  const habitRef = doc(firestore, `users/${habit.userId}/habits/${habit.id}`);
-
-  // This is a placeholder for optimistic updates. 
-  // The full logic will eventually be handled by a Cloud Function.
-  const handleIncrement = () => {
-    if (progress < goal) {
-      const newProgress = progress + 1;
-      updateDocumentNonBlocking(habitRef, { currentStreakDays: newProgress });
-      
-      if (newProgress >= goal) {
-        updateDocumentNonBlocking(habitRef, { status: 'completed' });
-        toast({
-            title: `🎉 Goal Achieved!`,
-            description: `You've completed your goal for "${habit.name}".`,
-        });
-      }
+  const onIncrement = () => {
+    const { goalReached, completed } = handleIncrement(firestore, habit);
+    if (goalReached && !completed) {
+      toast({
+        title: `🎉 Goal Achieved!`,
+        description: `You've completed your goal for "${habit.name}".`,
+      });
+    } else if (!goalReached) {
+      toast({ title: "Progress Marked!" });
     }
   };
+
+  const onLogCraving = () => {
+    logCraving(firestore, habit);
+    toast({ title: "Craving Logged", description: "You've successfully logged a craving. Stay strong!"});
+  }
 
   const renderQuickActions = () => {
       if (isCompleted) return null;
 
       if (habit.habitType === 'build') {
           return (
-             <Button variant="outline" size="sm" onClick={handleIncrement}>
+             <Button variant="outline" size="sm" onClick={onIncrement}>
                 <Plus className="mr-2 h-4 w-4" />
                 Mark as Done
             </Button>
@@ -61,10 +56,7 @@ export default function HabitCard({ habit }: { habit: Habit }) {
       }
       if (habit.habitType === 'break') {
           return (
-            <Button variant="outline" size="sm" onClick={() => {
-              // Placeholder for logging a craving
-              toast({ title: "Craving Logged (not implemented)"});
-            }}>
+            <Button variant="outline" size="sm" onClick={onLogCraving}>
                 <Zap className="mr-2 h-4 w-4 text-yellow-500" />
                 Log Craving
             </Button>

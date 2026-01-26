@@ -9,12 +9,52 @@ import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFirestore } from "@/firebase";
+import { handleIncrement, logCraving, logMissedDay, logRelapse } from "@/lib/habit-actions";
 
 
 export default function HabitDetail({ habit }: { habit: Habit }) {
     const { toast } = useToast();
+    const firestore = useFirestore();
 
     const isCompleted = habit.status === 'completed';
+
+    const onIncrement = () => {
+      const { goalReached, completed } = handleIncrement(firestore, habit);
+      if (goalReached && !completed) {
+        toast({
+          title: `🎉 Goal Achieved!`,
+          description: `You've completed your goal for "${habit.name}".`,
+        });
+      } else if (!goalReached) {
+        toast({ title: "Progress Marked!", description: "Another day, another step forward." });
+      }
+    };
+
+    const onLogMissedDay = () => {
+        logMissedDay(firestore, habit);
+        toast({
+            title: "Missed Day Logged",
+            description: "Don't worry, one day doesn't break a habit. Keep going!",
+        });
+    };
+
+    const onLogCraving = () => {
+        logCraving(firestore, habit);
+        toast({
+            title: "Craving Logged",
+            description: "You've successfully logged a craving. Stay strong!",
+        });
+    };
+
+    const onLogRelapse = () => {
+        logRelapse(firestore, habit);
+        toast({
+            title: "Relapse Logged",
+            description: "It's okay. Every journey has its setbacks. Get back on track.",
+            variant: "destructive",
+        });
+    };
 
     const renderActions = () => {
         if (isCompleted) return null;
@@ -22,11 +62,11 @@ export default function HabitDetail({ habit }: { habit: Habit }) {
         if (habit.habitType === 'build') {
             return (
                 <div className="grid grid-cols-2 gap-4">
-                    <Button onClick={() => toast({ title: "Marked as Done (not implemented)" })}>
+                    <Button onClick={onIncrement}>
                         <Plus className="mr-2 h-4 w-4" />
                         Mark as Done
                     </Button>
-                    <Button variant="outline" onClick={() => toast({ title: "Logged Missed Day (not implemented)" })}>
+                    <Button variant="outline" onClick={onLogMissedDay}>
                         <Forward className="mr-2 h-4 w-4" />
                         Log Missed Day
                     </Button>
@@ -36,11 +76,11 @@ export default function HabitDetail({ habit }: { habit: Habit }) {
         if (habit.habitType === 'break') {
             return (
                 <div className="grid grid-cols-2 gap-4">
-                     <Button onClick={() => toast({ title: "Craving Logged (not implemented)" })}>
+                     <Button onClick={onLogCraving}>
                         <Zap className="mr-2 h-4 w-4 text-yellow-400" />
                         Log Craving
                     </Button>
-                    <Button variant="destructive" onClick={() => toast({ title: "Relapse Logged (not implemented)" })}>
+                    <Button variant="destructive" onClick={onLogRelapse}>
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
