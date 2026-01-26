@@ -22,6 +22,9 @@ import { useFirebase } from "@/firebase";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import type { Habit } from "@/lib/types";
+import { onHabitCreate } from "@/ai/flows/on-habit-create";
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
   habitType: z.enum(["build", "break"], {
@@ -48,51 +51,12 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-// This is a temporary placeholder for the backend scoring engine.
-const calculateHabitDetails = (values: FormValues) => {
-    let score = 0;
-    
-    // Scoring based on the rubric
-    const scoringMap = {
-        frequency: { "many-times-day": 18, "daily": 12, "weekly": 5 },
-        emotionalDependency: { "primary-coping": 18, "sometimes": 11, "little-connection": 4 },
-        environmentalTriggers: { "many": 18, "few": 11, "rare": 4 },
-        socialReinforcement: { "strong": 13, "neutral": 7, "discouraged": 2 },
-        withdrawal: { "clear": 18, "mild": 11, "none": 4 }
-    };
-    
-    score += scoringMap.frequency[values.frequency as keyof typeof scoringMap.frequency] || 0;
-    score += scoringMap.emotionalDependency[values.emotionalDependency as keyof typeof scoringMap.emotionalDependency] || 0;
-    score += scoringMap.environmentalTriggers[values.environmentalTriggers as keyof typeof scoringMap.environmentalTriggers] || 0;
-    score += scoringMap.socialReinforcement[values.socialReinforcement as keyof typeof scoringMap.socialReinforcement] || 0;
-
-    if (values.habitType === 'break' && values.withdrawal) {
-        score += scoringMap.withdrawal[values.withdrawal as keyof typeof scoringMap.withdrawal] || 0;
-    }
-
-    let difficultyLevel: 'Simple' | 'Moderate' | 'Deep' = 'Simple';
-    let targetDays = 30;
-
-    if (score > 65) {
-        difficultyLevel = 'Deep';
-        targetDays = 180;
-    } else if (score > 30) {
-        difficultyLevel = 'Moderate';
-        targetDays = 75;
-    }
-
-    return {
-        difficultyScore: score,
-        difficultyLevel,
-        targetDays,
-    };
-};
-
 
 export default function NewHabitForm() {
     const { toast } = useToast();
     const router = useRouter();
     const { firestore, user } = useFirebase();
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -103,7 +67,7 @@ export default function NewHabitForm() {
 
     const habitType = form.watch("habitType");
 
-    function onSubmit(values: FormValues) {
+    async function onSubmit(values: FormValues) {
         if (!user || !firestore) {
             toast({
                 variant: "destructive",
@@ -113,35 +77,49 @@ export default function NewHabitForm() {
             return;
         }
 
-        const { difficultyScore, difficultyLevel, targetDays } = calculateHabitDetails(values);
-        
-        const newHabit: Omit<Habit, 'id'> = {
-            userId: user.uid,
-            name: values.name,
-            habitType: values.habitType,
-            normalizedType: values.name.toLowerCase().replace(/\s+/g, '_'), // placeholder normalization
-            difficultyScore,
-            difficultyLevel,
-            targetDays,
-            currentStreakDays: 0,
-            totalAccumulatedDays: 0,
-            laps: [],
-            negativeEventCount: 0,
-            relapseRiskScore: difficultyScore, // Initial risk is based on difficulty
-            status: 'active',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            templateId: 'template_placeholder', // Placeholder
-        };
+        setIsSubmitting(true);
 
-        const habitsCollection = collection(firestore, 'users', user.uid, 'habits');
-        addDocumentNonBlocking(habitsCollection, newHabit);
+        try {
+            const { difficultyScore, difficultyLevel, targetDays, normalizedType } = await onHabitCreate(values);
+            
+            const newHabit: Omit<Habit, 'id'> = {
+                userId: user.uid,
+                name: values.name,
+                habitType: values.habitType,
+                normalizedType: normalizedType,
+                difficultyScore,
+                difficultyLevel,
+                targetDays,
+                currentStreakDays: 0,
+                totalAccumulatedDays: 0,
+                laps: [],
+                negativeEventCount: 0,
+                relapseRiskScore: difficultyScore, // Initial risk is based on difficulty
+                status: 'active',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                templateId: `template_${normalizedType}_${difficultyLevel.toLowerCase()}`, // Placeholder
+            };
 
-        toast({
-            title: "Habit Created!",
-            description: `You're all set to start tracking "${values.name}".`,
-        });
-        router.push("/");
+            const habitsCollection = collection(firestore, 'users', user.uid, 'habits');
+            addDocumentNonBlocking(habitsCollection, newHabit);
+
+            toast({
+                title: "Habit Created!",
+                description: `The AI-powered plan for "${values.name}" is ready.`,
+            });
+            router.push("/");
+
+        } catch (error) {
+            console.error("Failed to create habit:", error);
+            toast({
+                variant: "destructive",
+                title: "Uh oh! Something went wrong.",
+                description: "Could not create habit. The AI model might be busy. Please try again later.",
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -173,7 +151,7 @@ export default function NewHabitForm() {
                       <FormControl>
                         <RadioGroup
                           onValueChange={field.onChange}
-                          defaultValue={field.value}
+                          value={field.value}
                           className="flex flex-col space-y-1"
                         >
                           <FormItem className="flex items-center space-x-3 space-y-0">
@@ -206,7 +184,7 @@ export default function NewHabitForm() {
                     <FormItem className="space-y-3">
                       <FormLabel>How often does this habit occur?</FormLabel>
                       <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex flex-col space-y-1">
                           <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl><RadioGroupItem value="many-times-day" /></FormControl>
                             <FormLabel className="font-normal">Many times per day</FormLabel>
@@ -233,7 +211,7 @@ export default function NewHabitForm() {
                     <FormItem className="space-y-3">
                       <FormLabel>How much is this habit tied to emotional regulation?</FormLabel>
                        <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex flex-col space-y-1">
                           <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl><RadioGroupItem value="primary-coping" /></FormControl>
                             <FormLabel className="font-normal">It's a primary coping mechanism for stress or comfort</FormLabel>
@@ -260,7 +238,7 @@ export default function NewHabitForm() {
                     <FormItem className="space-y-3">
                       <FormLabel>How many environmental cues trigger the habit?</FormLabel>
                        <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex flex-col space-y-1">
                           <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl><RadioGroupItem value="many" /></FormControl>
                             <FormLabel className="font-normal">Many triggers across different contexts (home, work, social)</FormLabel>
@@ -287,7 +265,7 @@ export default function NewHabitForm() {
                     <FormItem className="space-y-3">
                       <FormLabel>Does your social environment encourage the habit?</FormLabel>
                        <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex flex-col space-y-1">
                           <FormItem className="flex items-center space-x-3 space-y-0">
                             <FormControl><RadioGroupItem value="strong" /></FormControl>
                             <FormLabel className="font-normal">Yes, my friends/family/colleagues also do it</FormLabel>
@@ -315,7 +293,7 @@ export default function NewHabitForm() {
                         <FormItem className="space-y-3">
                           <FormLabel>Does stopping cause physiological withdrawal symptoms?</FormLabel>
                            <FormControl>
-                            <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                            <RadioGroup onValueChange={field.onChange} value={field.value} className="flex flex-col space-y-1">
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl><RadioGroupItem value="clear" /></FormControl>
                                 <FormLabel className="font-normal">Yes, clear withdrawal symptoms (e.g., headaches, irritability)</FormLabel>
@@ -329,14 +307,17 @@ export default function NewHabitForm() {
                                 <FormLabel className="font-normal">No withdrawal symptoms</FormLabel>
                               </FormItem>
                             </RadioGroup>
-                          </FormControl>
+                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                 )}
 
-                <Button type="submit" className="w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90">Create Habit</Button>
+                <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90">
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isSubmitting ? "Creating Plan..." : "Create Habit"}
+                </Button>
             </form>
         </Form>
     );
