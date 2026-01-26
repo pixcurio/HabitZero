@@ -96,6 +96,9 @@ export default function NewHabitForm() {
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
+        defaultValues: {
+            name: "",
+        },
     });
 
     const habitType = form.watch("habitType");
