@@ -1,13 +1,55 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit } from "@/lib/types";
-import { Calendar, Edit, Target, Trash2 } from "lucide-react";
-import HabitProgressChart from "./habit-progress-chart";
+import { Calendar, Edit, Target, Trash2, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import SegmentedProgressBar from "./segmented-progress-bar";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
 
 export default function HabitDetail({ habit }: { habit: Habit }) {
-    const completionPercentage = Math.round((habit.progress / habit.goal) * 100);
+    const { toast } = useToast();
+
+    const isCompleted = habit.status === 'completed';
+
+    const renderActions = () => {
+        if (isCompleted) return null;
+
+        if (habit.habitType === 'build') {
+            return (
+                <div className="grid grid-cols-2 gap-4">
+                    <Button onClick={() => toast({ title: "Marked as Done (not implemented)" })}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Mark as Done
+                    </Button>
+                    <Button variant="outline" onClick={() => toast({ title: "Logged Missed Day (not implemented)" })}>
+                        <Forward className="mr-2 h-4 w-4" />
+                        Log Missed Day
+                    </Button>
+                </div>
+            );
+        }
+        if (habit.habitType === 'break') {
+            return (
+                <div className="grid grid-cols-2 gap-4">
+                     <Button onClick={() => toast({ title: "Craving Logged (not implemented)" })}>
+                        <Zap className="mr-2 h-4 w-4 text-yellow-400" />
+                        Log Craving
+                    </Button>
+                    <Button variant="destructive" onClick={() => toast({ title: "Relapse Logged (not implemented)" })}>
+                        <AlertTriangle className="mr-2 h-4 w-4" />
+                        Log Relapse
+                    </Button>
+                </div>
+            );
+        }
+        return null;
+    }
+
 
     return (
         <div className="space-y-8">
@@ -18,47 +60,93 @@ export default function HabitDetail({ habit }: { habit: Habit }) {
                 </div>
                 <div className="flex gap-2">
                     <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-                    <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                    <Button variant="destructive" onClick={() => toast({title: "Delete not implemented", variant: "destructive"})}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="md:col-span-1">
+            <div className="space-y-6">
+                 <Card>
                     <CardHeader>
-                        <CardTitle>Details</CardTitle>
+                        <CardTitle>Mastery Progress</CardTitle>
+                        <CardDescription className={cn("transition-colors", isCompleted && "text-accent font-semibold")}>
+                            {isCompleted ? "Goal Achieved! 🎉" : `Current streak: ${habit.currentStreakDays} day${habit.currentStreakDays === 1 ? '' : 's'}.`}
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <Target className="h-6 w-6 text-primary"/>
-                            <div>
-                                <p className="font-semibold">Goal</p>
-                                <p className="text-muted-foreground">{habit.goal} {habit.unit}</p>
-                            </div>
+                    <CardContent>
+                        <div className="text-center mb-4">
+                            <span className="text-4xl font-bold text-primary">{habit.totalAccumulatedDays}</span>
+                            <span className="text-muted-foreground"> / {habit.targetDays} total days</span>
                         </div>
-                        <Separator />
-                        <div className="flex items-center gap-4">
-                            <Calendar className="h-6 w-6 text-primary"/>
-                            <div>
-                                <p className="font-semibold">Frequency</p>
-                                <p className="text-muted-foreground capitalize">{habit.frequency}</p>
-                            </div>
-                        </div>
-                         <Separator />
-                        <div className="flex items-center gap-4">
-                             <div className="h-6 w-6 flex items-center justify-center">
-                                 <span className="text-primary font-bold text-lg">%</span>
-                             </div>
-                            <div>
-                                <p className="font-semibold">Today's Completion</p>
-                                <Badge className="bg-accent text-accent-foreground hover:bg-accent">{completionPercentage}%</Badge>
-                            </div>
-                        </div>
+                        <SegmentedProgressBar
+                            laps={habit.laps}
+                            currentStreak={habit.currentStreakDays}
+                            targetDays={habit.targetDays}
+                            totalAccumulatedDays={habit.totalAccumulatedDays}
+                        />
                     </CardContent>
                 </Card>
 
-                <div className="md:col-span-2">
-                    <HabitProgressChart habit={habit} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Habit Details</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <div className="flex items-center gap-4">
+                                <Badge variant={habit.habitType === 'build' ? 'default' : 'destructive'} className="capitalize shrink-0 text-sm py-1 px-3">
+                                    {habit.habitType}
+                                </Badge>
+                                <div>
+                                    <p className="font-semibold">Habit Type</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div className="flex items-center gap-4">
+                                <Target className="h-6 w-6 text-primary"/>
+                                <div>
+                                    <p className="font-semibold">Difficulty</p>
+                                    <p className="text-muted-foreground">{habit.difficultyLevel} ({habit.difficultyScore})</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div className="flex items-center gap-4">
+                                <Calendar className="h-6 w-6 text-primary"/>
+                                <div>
+                                    <p className="font-semibold">Status</p>
+                                    <p className="text-muted-foreground capitalize">{habit.status}</p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Actions</CardTitle>
+                            <CardDescription>Log your progress or challenges.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {renderActions()}
+                        </CardContent>
+                    </Card>
                 </div>
+
+                {/* Placeholder for future sections from the blueprint */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>AI-Generated Plan</CardTitle>
+                        <CardDescription>Strategies and insights tailored to your habit. (Coming soon)</CardDescription>
+                    </CardHeader>
+                    <CardContent className="text-muted-foreground">
+                        <p>This section will contain AI-generated content based on the habit template, including:</p>
+                        <ul className="list-disc pl-5 mt-2 space-y-1">
+                            <li>Cue-Routine-Reward analysis</li>
+                            <li>Motivation vs. Friction insights</li>
+                            <li>Identity notes</li>
+                            <li>Relapse risk assessment</li>
+                            <li>Recommended replacement actions</li>
+                        </ul>
+                    </CardContent>
+                </Card>
             </div>
         </div>
     );
