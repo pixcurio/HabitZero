@@ -1,0 +1,163 @@
+/**
+ * # Firestore Security Rules for the Habitual App
+ *
+ * ## Core Philosophy
+ * This ruleset enforces a strict user-ownership model. All user-generated content,
+ * including user profiles, habits, and habit events, is private and accessible only
+ * by the user who created it. This ensures user privacy and data isolation. Publicly
+ * accessible data, such as habit templates, is treated as read-only for clients,
+ * with modifications restricted to backend administrative processes. The default
+ * security posture is to deny all access unless explicitly granted.
+ *
+ * ## Data Structure
+ * The data is organized hierarchically to simplify ownership-based security. All
+ * user-specific data is nested under the `/users/{userId}` path. For example, a
+ * user's habits are stored at `/users/{userId}/habits/{habitId}`. This structure
+ * allows rules to grant access to entire sub-trees of a user's data using a single
+ * check against the user's authenticated ID. Shared, global data like
+ * `habitTemplates` resides in a top-level collection.
+ *
+ * ## Key Security Decisions
+ * - User Enumeration is Disallowed: The top-level `/users` collection cannot be
+ *   listed by any client, preventing malicious actors from discovering all users.
+ * - Strict Path-Based Ownership: Access to any document under `/users/{userId}` is
+ *   granted only if the requester's `request.auth.uid` matches the `{userId}` in
+ *   the path. This avoids slow and costly `get()` calls to other documents.
+ * - Read-Only Templates: The `/habitTemplates` collection is readable by any
+ *   authenticated user but is not writable from the client. This allows the app
+ *   to function while protecting the integrity of the templates, which are managed
+ *   by backend Cloud Functions.
+ *
+ * ## Denormalization for Authorization
+ * To create simpler and more performant rules, user-generated documents like `habits`
+ * and `habitEvents` contain a `userId` field. On creation, the rules validate that
+ * this denormalized `userId` matches the user's authenticated UID. On updates,
+ * the rules ensure this `userId` field is immutable, preventing documents from being
+ * reassigned to different users.
+ *
+ * ## Structural Segregation
+ * The ruleset leverages separate collections for private and public data. User-specific
+ * data (habits, events) is stored in subcollections under the user's document, while
+ * public-read data (`habitTemplates`) is in its own top-level collection. This
+ * segregation provides a clear, secure, and performant boundary for access control.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions to improve readability and code reuse.
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies that a document exists before an update or delete operation.
+     * This prevents state-changing operations on non-existent documents.
+     */
+    function isExistingDocument() {
+      return resource != null;
+    }
+
+    /**
+     * A composite check for update/delete operations, ensuring the user is the owner
+     * and the document they are trying to modify already exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDocument();
+    }
+
+    /**
+     * Validates that the 'userId' field in a new document matches the owner's UID.
+     * Enforces relational integrity on create.
+     */
+    function isCreatingOwnData(userId) {
+      return isOwner(userId) && request.resource.data.userId == userId;
+    }
+    
+    /**
+     * Validates that the 'userId' field is not being changed during an update.
+     * Enforces immutability of the ownership link.
+     */
+    function isOwnerFieldImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+
+    /**
+     * @description Manages user profile documents. A user can create their own profile,
+     *              and can only read, update, or delete their own document thereafter.
+     * @path /users/{userId}
+     * @allow (create) A newly signed-up user with auth.uid 'user123' creating their profile at '/users/user123'.
+     * @deny (list) Any user trying to list the entire '/users' collection.
+     * @deny (get) User 'user456' trying to read the profile at '/users/user123'.
+     * @principle Enforces Self-Creation and strict document ownership. Prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Manages a user's private habit documents. Access is restricted
+       *              to the user specified in the path.
+       * @path /users/{userId}/habits/{habitId}
+       * @allow (create) User 'user123' creating a new habit at '/users/user123/habits/habit_abc'.
+       * @deny (get) User 'user456' trying to read a habit from '/users/user123/habits/habit_abc'.
+       * @principle Restricts access to a user's own data tree and validates relational integrity.
+       */
+      match /habits/{habitId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isCreatingOwnData(userId);
+        allow update: if isExistingOwner(userId) && isOwnerFieldImmutable();
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Manages events for a specific habit, such as cravings or relapses.
+         *              Inherits ownership from the parent user and habit path.
+         * @path /users/{userId}/habits/{habitId}/events/{eventId}
+         * @allow (create) User 'user123' logging a 'craving' event for their own habit.
+         * @deny (list) User 'user456' trying to list events for user 'user123's habit.
+         * @principle Inherits ownership from the parent path and ensures data consistency.
+         */
+        match /events/{eventId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isCreatingOwnData(userId);
+          allow update: if isExistingOwner(userId) && isOwnerFieldImmutable();
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    /**
+     * @description Manages public, read-only habit templates. These are created and managed
+     *              by backend processes, not clients.
+     * @path /habitTemplates/{templateId}
+     * @allow (get, list) Any authenticated user can read templates to create a new habit.
+     * @deny (create, update, delete) Any client trying to write to this collection.
+     * @principle Public Read with Admin-Only Writes. Protects shared data integrity.
+     */
+    match /habitTemplates/{templateId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

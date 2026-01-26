@@ -1,0 +1,410 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the Habitual application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The user's timezone."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user was created.",
+          "format": "date-time"
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Indicates whether the user has completed onboarding."
+        },
+        "preferences": {
+          "type": "string",
+          "description": "Users preferences of micro-support cadence."
+        }
+      },
+      "required": [
+        "id",
+        "displayName",
+        "timezone",
+        "createdAt",
+        "onboardingCompleted"
+      ]
+    },
+    "Habit": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Habit",
+      "type": "object",
+      "description": "Represents a habit being tracked by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the habit entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Habit)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the habit."
+        },
+        "habitType": {
+          "type": "string",
+          "description": "The type of habit (break or build)."
+        },
+        "normalizedType": {
+          "type": "string",
+          "description": "The normalized type of the habit."
+        },
+        "difficultyScore": {
+          "type": "number",
+          "description": "The difficulty score of the habit."
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "description": "The difficulty level of the habit (Simple, Moderate, Deep)."
+        },
+        "targetDays": {
+          "type": "number",
+          "description": "The target number of days to maintain the habit."
+        },
+        "currentStreakDays": {
+          "type": "number",
+          "description": "The current streak of days the habit has been maintained."
+        },
+        "totalAccumulatedDays": {
+          "type": "number",
+          "description": "The total accumulated days the habit has been maintained."
+        },
+        "laps": {
+          "type": "array",
+          "description": "An array of laps, each representing a period of sustained habit maintenance.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "negativeEventCount": {
+          "type": "number",
+          "description": "The number of negative events (relapses, misses) associated with the habit."
+        },
+        "relapseRiskScore": {
+          "type": "number",
+          "description": "The relapse risk score for the habit."
+        },
+        "templateId": {
+          "type": "string",
+          "description": "Reference to HabitTemplate. (Relationship: HabitTemplate 1:N Habit)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the habit (active, completed, paused)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the habit was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the habit was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "habitType",
+        "normalizedType",
+        "difficultyScore",
+        "difficultyLevel",
+        "targetDays",
+        "currentStreakDays",
+        "totalAccumulatedDays",
+        "laps",
+        "negativeEventCount",
+        "relapseRiskScore",
+        "templateId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HabitTemplate",
+      "type": "object",
+      "description": "Represents a template for a habit, containing pre-defined information and strategies.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the habit template entity."
+        },
+        "habitType": {
+          "type": "string",
+          "description": "The type of habit this template is for (break or build)."
+        },
+        "normalizedType": {
+          "type": "string",
+          "description": "The normalized type of habit this template is for."
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "description": "The difficulty level this template is designed for (Simple, Moderate, Deep)."
+        },
+        "defaultTargetDays": {
+          "type": "number",
+          "description": "The default target number of days for this template."
+        },
+        "cueRoutineRewardTemplate": {
+          "type": "string",
+          "description": "A template describing the cue, routine, and reward associated with the habit."
+        },
+        "motivationFrictionTemplate": {
+          "type": "string",
+          "description": "A template describing the motivation and friction associated with the habit."
+        },
+        "identityNotesTemplate": {
+          "type": "string",
+          "description": "A template for identity-related notes associated with the habit."
+        },
+        "relapseRiskProfile": {
+          "type": "string",
+          "description": "A profile describing the relapse risk associated with the habit."
+        },
+        "recommendedReplacements": {
+          "type": "array",
+          "description": "An array of recommended replacements for the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "microSupportMessages": {
+          "type": "array",
+          "description": "An array of micro-support messages associated with the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "triggerTags": {
+          "type": "array",
+          "description": "An array of trigger tags associated with the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cravingQuestions": {
+          "type": "array",
+          "description": "An array of questions related to cravings associated with the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relapseOrMissQuestions": {
+          "type": "array",
+          "description": "An array of questions related to relapses or misses associated with the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strategyBlocks": {
+          "type": "array",
+          "description": "An array of strategy blocks associated with the habit.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "number",
+          "description": "The version of the habit template."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the habit template was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the habit template was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "habitType",
+        "normalizedType",
+        "difficultyLevel",
+        "defaultTargetDays",
+        "cueRoutineRewardTemplate",
+        "motivationFrictionTemplate",
+        "identityNotesTemplate",
+        "relapseRiskProfile",
+        "recommendedReplacements",
+        "microSupportMessages",
+        "triggerTags",
+        "cravingQuestions",
+        "relapseOrMissQuestions",
+        "strategyBlocks",
+        "version",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitEvent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HabitEvent",
+      "type": "object",
+      "description": "Represents an event related to a habit, such as a craving, relapse, or successful completion.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the habit event entity."
+        },
+        "habitId": {
+          "type": "string",
+          "description": "Reference to Habit. (Relationship: Habit 1:N HabitEvent)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N HabitEvent)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of event (craving, relapse, missed, done, urge)."
+        },
+        "intensity": {
+          "type": "number",
+          "description": "The intensity of the event."
+        },
+        "triggerTags": {
+          "type": "array",
+          "description": "An array of trigger tags associated with the event.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resisted": {
+          "type": "boolean",
+          "description": "Indicates whether the event was resisted."
+        },
+        "note": {
+          "type": "string",
+          "description": "A note associated with the event."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the habit event was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "habitId",
+        "userId",
+        "type",
+        "intensity",
+        "triggerTags",
+        "resisted",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Authorization is based on matching {userId} with request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/habits/{habitId}",
+        "definition": {
+          "entityName": "Habit",
+          "schema": {
+            "$ref": "#/backend/entities/Habit"
+          },
+          "description": "Stores habits for each user. Authorization is based on matching {userId} with request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "habitId",
+              "description": "The unique identifier for the habit."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/habitTemplates/{templateId}",
+        "definition": {
+          "entityName": "HabitTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/HabitTemplate"
+          },
+          "description": "Stores habit templates. Read-only access for clients, admin operations via Cloud Functions.",
+          "params": [
+            {
+              "name": "templateId",
+              "description": "The unique identifier for the habit template."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/habits/{habitId}/events/{eventId}",
+        "definition": {
+          "entityName": "HabitEvent",
+          "schema": {
+            "$ref": "#/backend/entities/HabitEvent"
+          },
+          "description": "Stores habit events for each habit of each user. Authorization is based on matching {userId} with request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "habitId",
+              "description": "The unique identifier for the habit."
+            },
+            {
+              "name": "eventId",
+              "description": "The unique identifier for the habit event."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Habitual app.  The core principle is to avoid `get()` calls in security rules by denormalizing relevant data. The structure leverages path-based ownership for user-specific data and ensures all documents within a collection share the same security requirements.\n\n1.  **Users Collection:** Stores user profiles with essential information like `displayName`, `timezone`, and `preferences`. This collection is straightforward, with each document representing a single user.\n\n2.  **Habits Collection:** Uses a hierarchical path `/users/{userId}/habits/{habitId}` to establish clear ownership.  Each habit document contains all necessary data for its lifecycle, including `userId`, `name`, `habitType`, scoring details (`difficultyScore`, `difficultyLevel`), progress tracking (`targetDays`, `currentStreakDays`), and references to habit templates (`templateId`).\n\n3.  **HabitTemplates Collection:**  Stores pre-defined habit templates, reducing redundant AI calls and ensuring consistency across similar habits. Templates contain comprehensive data, including cue-routine-reward structures, motivation/friction templates, and micro-support messages.\n\n4.  **HabitEvents Collection:**  Stored under `/users/{userId}/habits/{habitId}/events/{eventId}` to associate events directly with specific habits and users. This structure is scalable and ensures that event data is readily accessible for calculations and analytics.\n\n**Authorization Independence and QAPs:**\n\n*   **Authorization Independence:** The hierarchical structure `/users/{userId}/habits/{habitId}` ensures that access to `habits` and `habitEvents` is solely based on the `userId` in the path, matching `request.auth.uid`. There are no `get()` calls required to authorize access based on parent document data.\n*   **QAPs (Rules are not Filters):** Secure `list` operations are supported by the hierarchical structure. Rules can efficiently filter and allow listing habits and events based on `request.auth.uid` without needing to inspect document content, avoiding the 'rules are not filters' problem.\n\nThis design enforces clear ownership, simplifies security rules, and enhances scalability and maintainability."
+  }
+}
