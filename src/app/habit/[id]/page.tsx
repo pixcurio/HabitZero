@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function HabitDetailPage() {
     const params = useParams();
     const id = params.id as string;
-    const { firestore, user } = useFirebase();
+    const { firestore, user, isUserLoading: isUserAuthLoading } = useFirebase();
 
     const habitRef = useMemoFirebase(() => {
         if (!firestore || !user || !id) return null;
@@ -26,7 +26,7 @@ export default function HabitDetailPage() {
 
     const { data: template, isLoading: isTemplateLoading } = useDoc<HabitTemplate>(templateRef);
 
-    if (isHabitLoading) {
+    if (isUserAuthLoading || isHabitLoading) {
         return (
             <div className="space-y-8">
                 <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -51,7 +51,7 @@ export default function HabitDetailPage() {
         );
     }
 
-    if (!habit) {
+    if (!user || !habit) {
         notFound();
     }
     
