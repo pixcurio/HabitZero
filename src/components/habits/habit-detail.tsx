@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
-import { Calendar, Target, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
+import { Calendar, Target, Zap, Plus, AlertTriangle, Forward, Bot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
@@ -92,7 +92,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         }
         if (habit.habitType === 'break') {
             return (
-                <div className="grid grid-cols-2 gap-4">
+                <>
                      <Button onClick={onLogCraving}>
                         <Zap className="mr-2 h-4 w-4 text-yellow-400" />
                         Log Craving
@@ -101,7 +101,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
-                </div>
+                </>
             );
         }
         return null;
@@ -110,11 +110,17 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
 
     return (
         <div className="space-y-8">
-            <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <header className="space-y-4">
                 <div>
                     <h1 className="text-3xl font-bold font-headline">{habit.name}</h1>
                     <p className="text-muted-foreground">Manage your habit and track your long-term progress.</p>
                 </div>
+                 {habit.habitType === 'break' && !isCompleted && (
+                    <div className="flex flex-wrap items-center gap-4 border-t border-b py-4">
+                        <p className="text-sm font-semibold text-muted-foreground">ACTIONS:</p>
+                        {renderActions()}
+                    </div>
+                )}
             </header>
 
             <div className="space-y-6">
@@ -139,7 +145,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                     </CardContent>
                 </Card>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className={cn("grid gap-6", habit.habitType === 'build' ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1")}>
                     <Card>
                         <CardHeader>
                             <CardTitle>Habit Details</CardTitle>
@@ -151,6 +157,12 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                                 </Badge>
                                 <div>
                                     <p className="font-semibold">Habit Type</p>
+                                     {habit.habitType === 'break' && (
+                                        <div className="flex items-center gap-1 text-sm text-accent font-semibold">
+                                            <Bot className="h-4 w-4" />
+                                            <span>Auto-tracking active!</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <Separator />
@@ -172,15 +184,17 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Actions</CardTitle>
-                            <CardDescription>Log your progress or challenges.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {renderActions()}
-                        </CardContent>
-                    </Card>
+                    {habit.habitType === 'build' && (
+                         <Card>
+                            <CardHeader>
+                                <CardTitle>Actions</CardTitle>
+                                <CardDescription>Log your progress or challenges.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {renderActions()}
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
 
                 <Card>
