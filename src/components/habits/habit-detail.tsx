@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
-import { Calendar, Target, Shield, Plus, AlertTriangle, Forward, Bot } from "lucide-react";
+import { Calendar, Target, Shield, Check, AlertTriangle, Forward, Bot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
@@ -39,7 +39,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
           description: `You've completed your goal for "${habit.name}".`,
         });
       } else if (!goalReached) {
-        toast({ title: "Progress Marked!", description: "Another day, another step forward." });
+        toast({ title: "Step Complete!", description: "Another day, another step forward." });
       }
     };
 
@@ -80,8 +80,8 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
             return (
                 <div className="grid grid-cols-2 gap-4">
                     <Button onClick={onIncrement}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Mark as Done
+                        <Check className="mr-2 h-4 w-4" />
+                        Step Complete
                     </Button>
                     <Button variant="outline" onClick={onLogMissedDay} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                         <Forward className="mr-2 h-4 w-4" />
