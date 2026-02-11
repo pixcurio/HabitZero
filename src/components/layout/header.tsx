@@ -10,7 +10,7 @@ export default function Header() {
         <div className="mr-4 flex items-center">
           <Link href="/" className="flex items-center space-x-2">
             <Ban className="h-6 w-6 text-primary" />
-            <span className="font-bold text-lg font-headline">HabitZero</span>
+            <span className="font-bold text-lg font-heading">HabitZero</span>
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">

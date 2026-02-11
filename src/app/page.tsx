@@ -45,9 +45,9 @@ export default function Home() {
   if (!habits || habits.length === 0) {
     return (
         <div className="text-center py-20">
-            <h2 className="text-2xl font-headline mb-2">Ready to build a better you?</h2>
+            <h2 className="text-2xl font-heading mb-2">Ready to build a better you?</h2>
             <p className="text-muted-foreground mb-6">Start by creating your first habit. It's the first step on a new journey.</p>
-            <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button asChild size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
                 <Link href="/habit/new">
                     <PlusCircle className="mr-2 h-5 w-5" />
                     Create Your First Habit

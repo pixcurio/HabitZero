@@ -18,8 +18,8 @@ const config = {
     },
     extend: {
        fontFamily: {
-        sans: ['"PT Sans"', 'sans-serif'],
-        heading: ['"PT Sans"', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
+        heading: ['Lexend', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

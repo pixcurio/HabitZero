@@ -91,7 +91,7 @@ export default function HabitCard({ habit }: { habit: Habit }) {
                     <Forward className="mr-2 h-4 w-4" />
                     Missed
                 </Button>
-                <Button size="sm" onClick={onIncrement} className="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold">
+                <Button size="sm" onClick={onIncrement} className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold">
                     <span className="mr-2 text-lg">💪</span>
                     Won Today
                 </Button>
@@ -105,7 +105,7 @@ export default function HabitCard({ habit }: { habit: Habit }) {
                     <AlertTriangle className="mr-2 h-4 w-4" />
                     Relapse
                 </Button>
-                <Button size="sm" onClick={onLogUrgeResisted} className="bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                <Button size="sm" onClick={onLogUrgeResisted} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
                     <span className="mr-2 text-lg">🔥</span>
                     Fought Urge
                 </Button>
@@ -123,7 +123,7 @@ export default function HabitCard({ habit }: { habit: Habit }) {
         <Card className="flex flex-col h-full w-full transition-shadow duration-300 group-hover:shadow-lg dark:group-hover:shadow-primary/20">
         <CardHeader>
             <div className="flex justify-between items-start">
-                <CardTitle className="font-headline text-xl pr-2">{habit.name}</CardTitle>
+                <CardTitle className="font-heading text-xl pr-2">{habit.name}</CardTitle>
                 <Badge variant={habit.habitType === 'build' ? 'default' : 'destructive'} className="capitalize shrink-0">
                     {habit.habitType}
                 </Badge>

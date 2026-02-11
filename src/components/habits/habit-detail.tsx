@@ -83,7 +83,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <Forward className="mr-2 h-4 w-4" />
                         Log Missed Day
                     </Button>
-                    <Button onClick={onIncrement} className="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold">
+                    <Button onClick={onIncrement} className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold">
                         <span className="mr-2 text-lg">💪</span>
                         Won Today
                     </Button>
@@ -97,7 +97,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
-                    <Button onClick={onLogUrgeResisted} className="bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                    <Button onClick={onLogUrgeResisted} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
                         <span className="mr-2 text-lg">🔥</span>
                         Fought Urge
                     </Button>
@@ -112,7 +112,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         <div className="space-y-8">
             <header className="space-y-4">
                 <div>
-                    <h1 className="text-3xl font-bold font-headline">{habit.name}</h1>
+                    <h1 className="text-3xl font-bold font-heading">{habit.name}</h1>
                     <p className="text-muted-foreground">Manage your habit and track your long-term progress.</p>
                 </div>
                  {habit.habitType === 'break' && !isCompleted && (

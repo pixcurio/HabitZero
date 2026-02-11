@@ -7,7 +7,7 @@ export default function NewHabitPage() {
         <div className="max-w-2xl mx-auto">
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-2xl font-headline">Define Your New Path</CardTitle>
+                    <CardTitle className="text-2xl font-heading">Define Your New Path</CardTitle>
                     <CardDescription>Answer a few questions to create a personalized plan for your new habit.</CardDescription>
                 </CardHeader>
                 <CardContent>
