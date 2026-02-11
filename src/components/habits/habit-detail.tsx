@@ -92,16 +92,16 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         }
         if (habit.habitType === 'break') {
             return (
-                <>
-                     <Button onClick={onLogCraving}>
-                        <Zap className="mr-2 h-4 w-4 text-yellow-400" />
-                        Log Craving
-                    </Button>
+                <div className="flex items-center justify-between">
                     <Button variant="destructive" onClick={onLogRelapse}>
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
-                </>
+                    <Button onClick={onLogCraving}>
+                        <Zap className="mr-2 h-4 w-4 text-yellow-400" />
+                        Log Craving
+                    </Button>
+                </div>
             );
         }
         return null;
@@ -116,8 +116,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                     <p className="text-muted-foreground">Manage your habit and track your long-term progress.</p>
                 </div>
                  {habit.habitType === 'break' && !isCompleted && (
-                    <div className="flex flex-wrap items-center gap-4 border-t border-b py-4">
-                        <p className="text-sm font-semibold text-muted-foreground">ACTIONS:</p>
+                    <div className="border-t pt-4">
                         {renderActions()}
                     </div>
                 )}
