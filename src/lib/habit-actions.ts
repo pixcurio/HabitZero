@@ -11,18 +11,27 @@ import type { Habit, HabitEvent } from '@/lib/types';
 
 
 export const handleIncrement = (firestore: Firestore, habit: Habit) => {
-  const progress = habit.currentStreakDays;
-  const goal = habit.targetDays;
-  
-  if (progress >= goal) return { goalReached: true, completed: habit.status === 'completed' };
+  const isCompleted = habit.status === 'completed';
+  if (isCompleted) return { goalReached: true, completed: true };
 
   const habitRef = doc(firestore, `users/${habit.userId}/habits/${habit.id}`);
-  const newProgress = progress + 1;
   
-  // Optimistic update
-  updateDocumentNonBlocking(habitRef, { currentStreakDays: newProgress });
+  const newCurrentStreak = habit.currentStreakDays + 1;
+  const newTotalAccumulatedDays = habit.totalAccumulatedDays + 1;
+
+  const updates: Partial<Habit> = {
+    currentStreakDays: newCurrentStreak,
+    totalAccumulatedDays: newTotalAccumulatedDays,
+    updatedAt: serverTimestamp(),
+  };
+
+  const goalReached = newTotalAccumulatedDays >= habit.targetDays;
+  if (goalReached) {
+    updates.status = 'completed';
+  }
+
+  updateDocumentNonBlocking(habitRef, updates);
   
-  // Log the "done" event
   const eventsCollection = collection(firestore, `users/${habit.userId}/habits/${habit.id}/events`);
   const newEvent: Omit<HabitEvent, 'id'> = {
     habitId: habit.id,
@@ -32,12 +41,27 @@ export const handleIncrement = (firestore: Firestore, habit: Habit) => {
   };
   addDocumentNonBlocking(eventsCollection, newEvent);
 
-  const goalReached = newProgress >= goal;
-  if (goalReached) {
-    updateDocumentNonBlocking(habitRef, { status: 'completed' });
-  }
   return { goalReached, completed: false };
 };
+
+const handleStreakReset = (firestore: Firestore, habit: Habit) => {
+    const habitRef = doc(firestore, `users/${habit.userId}/habits/${habit.id}`);
+    
+    const updates: Partial<Habit> = {
+        negativeEventCount: habit.negativeEventCount + 1,
+        updatedAt: serverTimestamp(),
+    };
+
+    // If there was a streak, archive it as a lap
+    if (habit.currentStreakDays > 0) {
+        const newLap = { days: habit.currentStreakDays, endedAt: serverTimestamp() };
+        updates.laps = [...habit.laps, newLap];
+    }
+
+    updates.currentStreakDays = 0;
+
+    updateDocumentNonBlocking(habitRef, updates);
+}
 
 export const logCraving = (firestore: Firestore, habit: Habit) => {
     const eventsCollection = collection(firestore, `users/${habit.userId}/habits/${habit.id}/events`);
@@ -54,6 +78,7 @@ export const logCraving = (firestore: Firestore, habit: Habit) => {
 };
 
 export const logRelapse = (firestore: Firestore, habit: Habit) => {
+    // Log the event first
     const eventsCollection = collection(firestore, `users/${habit.userId}/habits/${habit.id}/events`);
     const newEvent: Omit<HabitEvent, 'id'> = {
         habitId: habit.id,
@@ -62,9 +87,13 @@ export const logRelapse = (firestore: Firestore, habit: Habit) => {
         createdAt: serverTimestamp(),
     };
     addDocumentNonBlocking(eventsCollection, newEvent);
+
+    // Then, handle the streak reset logic
+    handleStreakReset(firestore, habit);
 };
 
 export const logMissedDay = (firestore: Firestore, habit: Habit) => {
+    // Log the event first
     const eventsCollection = collection(firestore, `users/${habit.userId}/habits/${habit.id}/events`);
     const newEvent: Omit<HabitEvent, 'id'> = {
         habitId: habit.id,
@@ -73,4 +102,7 @@ export const logMissedDay = (firestore: Firestore, habit: Habit) => {
         createdAt: serverTimestamp(),
     };
     addDocumentNonBlocking(eventsCollection, newEvent);
+
+    // Then, handle the streak reset logic
+    handleStreakReset(firestore, habit);
 };
