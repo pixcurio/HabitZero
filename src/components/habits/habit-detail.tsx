@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
-import { Calendar, Target, Shield, Star, AlertTriangle, Forward, Bot } from "lucide-react";
+import { Calendar, Target, AlertTriangle, Forward, Bot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
@@ -39,7 +39,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
           description: `You've completed your goal for "${habit.name}".`,
         });
       } else if (!goalReached) {
-        toast({ title: "Daily Win!", description: "Another day, another step forward." });
+        toast({ title: "Won Today! 💪", description: "Another day, another step forward." });
       }
     };
 
@@ -57,7 +57,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         const { newEvent } = logUrgeResisted(habit);
         setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
         toast({
-            title: "Urge Resisted!",
+            title: "Fought Urge! 🔥",
             description: "You've successfully resisted an urge. That's a huge win!",
         });
     };
@@ -78,14 +78,14 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
 
         if (habit.habitType === 'build') {
             return (
-                <div className="grid grid-cols-2 gap-4">
-                    <Button onClick={onIncrement}>
-                        <Star className="mr-2 h-4 w-4" />
-                        Daily Win
-                    </Button>
+                <div className="flex justify-between items-center w-full">
                     <Button variant="outline" onClick={onLogMissedDay} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                         <Forward className="mr-2 h-4 w-4" />
                         Log Missed Day
+                    </Button>
+                    <Button onClick={onIncrement} className="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold">
+                        <span className="mr-2 text-lg">💪</span>
+                        Won Today
                     </Button>
                 </div>
             );
@@ -97,8 +97,8 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
-                    <Button onClick={onLogUrgeResisted}>
-                        <Shield className="mr-2 h-4 w-4" />
+                    <Button onClick={onLogUrgeResisted} className="bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                        <span className="mr-2 text-lg">🔥</span>
                         Fought Urge
                     </Button>
                 </div>
