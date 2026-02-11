@@ -83,7 +83,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <Plus className="mr-2 h-4 w-4" />
                         Mark as Done
                     </Button>
-                    <Button variant="outline" onClick={onLogMissedDay}>
+                    <Button variant="outline" onClick={onLogMissedDay} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                         <Forward className="mr-2 h-4 w-4" />
                         Log Missed Day
                     </Button>
@@ -93,12 +93,12 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         if (habit.habitType === 'break') {
             return (
                 <div className="flex items-center justify-between">
-                    <Button variant="destructive" onClick={onLogRelapse}>
+                    <Button variant="outline" onClick={onLogRelapse} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
                     <Button onClick={onLogCraving}>
-                        <Zap className="mr-2 h-4 w-4 text-yellow-400" />
+                        <Zap className="mr-2 h-4 w-4" />
                         Log Craving
                     </Button>
                 </div>
@@ -257,7 +257,7 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="font-semibold">Delete This Habit</p>
-                                <p className="text-sm text-muted-foreground">Once you delete a habit, there is no going back. Please be certain.</p>
+                                <p className="text-muted-foreground">Once you delete a habit, there is no going back. Please be certain.</p>
                             </div>
                             <div className="mt-4 sm:mt-0">
                                 <DeleteHabitDialog habit={habit} />

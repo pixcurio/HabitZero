@@ -87,11 +87,11 @@ export default function HabitCard({ habit }: { habit: Habit }) {
       if (habit.habitType === 'build') {
           return (
              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={onIncrement}>
+                <Button variant="default" size="sm" onClick={onIncrement}>
                     <Plus className="mr-2 h-4 w-4" />
                     Mark as Done
                 </Button>
-                 <Button variant="outline" size="sm" onClick={onLogMissedDay}>
+                 <Button variant="outline" size="sm" onClick={onLogMissedDay} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                     <Forward className="mr-2 h-4 w-4" />
                     Missed
                 </Button>
@@ -101,12 +101,12 @@ export default function HabitCard({ habit }: { habit: Habit }) {
       if (habit.habitType === 'break') {
           return (
             <div className="flex justify-between items-center w-full">
-                <Button variant="destructive" size="sm" onClick={onLogRelapse}>
+                <Button variant="outline" size="sm" onClick={onLogRelapse} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                     <AlertTriangle className="mr-2 h-4 w-4" />
                     Relapse
                 </Button>
-                <Button variant="outline" size="sm" onClick={onLogCraving}>
-                    <Zap className="mr-2 h-4 w-4 text-yellow-500" />
+                <Button variant="default" size="sm" onClick={onLogCraving}>
+                    <Zap className="mr-2 h-4 w-4" />
                     Log Craving
                 </Button>
             </div>
