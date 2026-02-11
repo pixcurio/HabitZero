@@ -23,7 +23,7 @@ export default function SettingsPage() {
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="font-semibold text-destructive">Reset Application Data</p>
-                                <p className="text-sm text-destructive/90">This will permanently delete all your habits and associated data.</p>
+                                <p className="text-sm text-destructive/90">This will permanently delete all your habit data from this device.</p>
                             </div>
                             <div className="mt-4 sm:mt-0">
                                 <ResetDataDialog />

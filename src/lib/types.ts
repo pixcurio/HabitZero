@@ -1,10 +1,9 @@
-import type { Timestamp } from 'firebase/firestore';
 
 export type User = {
     id: string;
     displayName: string;
     timezone: string;
-    createdAt: Timestamp;
+    createdAt: string;
     onboardingCompleted: boolean;
     preferences?: {
         microSupportCadence?: string;
@@ -13,7 +12,6 @@ export type User = {
 
 export type Habit = {
     id:string;
-    userId: string;
     name: string;
     habitType: 'break' | 'build';
     normalizedType: string;
@@ -24,15 +22,15 @@ export type Habit = {
     totalAccumulatedDays: number;
     laps: {
         days: number;
-        endedAt: Timestamp;
+        endedAt: string;
     }[];
     negativeEventCount: number;
     relapseRiskScore: number;
     relapseRiskLevel: 'low' | 'moderate' | 'high';
     templateId: string;
     status: 'active' | 'completed' | 'paused';
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type HabitTemplate = {
@@ -57,18 +55,17 @@ export type HabitTemplate = {
     relapseOrMissQuestions: string[];
     strategyBlocks: string[];
     version: number;
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type HabitEvent = {
     id: string;
     habitId: string;
-    userId: string;
     type: 'craving' | 'relapse' | 'missed' | 'done' | 'urge';
     intensity?: number;
     triggerTags?: string[];
     resisted?: boolean;
     note?: string;
-    createdAt: Timestamp;
+    createdAt: string;
 };

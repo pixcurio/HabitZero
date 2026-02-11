@@ -18,13 +18,11 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { useFirebase } from "@/firebase";
-import { collection, doc, serverTimestamp } from "firebase/firestore";
-import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import type { Habit, HabitTemplate } from "@/lib/types";
 import { onHabitCreate } from "@/ai/flows/on-habit-create";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 const formSchema = z.object({
   habitType: z.enum(["build", "break"], {
@@ -54,8 +52,9 @@ type FormValues = z.infer<typeof formSchema>;
 export default function NewHabitForm() {
     const { toast } = useToast();
     const router = useRouter();
-    const { firestore, user } = useFirebase();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
+    const [templates, setTemplates] = useLocalStorage<HabitTemplate[]>('habit-templates', []);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -67,24 +66,16 @@ export default function NewHabitForm() {
     const habitType = form.watch("habitType");
 
     async function onSubmit(values: FormValues) {
-        if (!user || !firestore) {
-            toast({
-                variant: "destructive",
-                title: "Error",
-                description: "You must be logged in to create a habit.",
-            });
-            return;
-        }
-
         setIsSubmitting(true);
 
         try {
             const { difficultyScore, difficultyLevel, targetDays, normalizedType } = await onHabitCreate(values);
             
             const templateId = `template_${normalizedType}_${difficultyLevel.toLowerCase()}`;
+            const newHabitId = crypto.randomUUID();
             
-            const newHabit: Omit<Habit, 'id'> = {
-                userId: user.uid,
+            const newHabit: Habit = {
+                id: newHabitId,
                 name: values.name,
                 habitType: values.habitType,
                 normalizedType: normalizedType,
@@ -98,12 +89,13 @@ export default function NewHabitForm() {
                 relapseRiskScore: difficultyScore,
                 relapseRiskLevel: 'low',
                 status: 'active',
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
                 templateId: templateId,
             };
 
-            const newHabitTemplate: Omit<HabitTemplate, 'id'> = {
+            const newHabitTemplate: HabitTemplate = {
+                id: templateId,
                 habitType: values.habitType,
                 normalizedType: normalizedType,
                 difficultyLevel: difficultyLevel,
@@ -120,17 +112,18 @@ export default function NewHabitForm() {
                 relapseOrMissQuestions: ["What was the trigger?", "How can you handle this trigger differently next time?"],
                 strategyBlocks: ["Mindfulness exercises", "If-then planning"],
                 version: 1,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
                 difficultyScoreRange: { min: 0, max: 0},
             };
 
-            const habitsCollection = collection(firestore, 'users', user.uid, 'habits');
-            const templateRef = doc(firestore, 'habitTemplates', templateId);
+            setHabits([...habits, newHabit]);
 
-            addDocumentNonBlocking(habitsCollection, newHabit);
-            setDocumentNonBlocking(templateRef, newHabitTemplate, { merge: true });
-
+            // Upsert template
+            const templateExists = templates.some(t => t.id === templateId);
+            if (!templateExists) {
+                setTemplates([...templates, newHabitTemplate]);
+            }
 
             toast({
                 title: "Habit Created!",

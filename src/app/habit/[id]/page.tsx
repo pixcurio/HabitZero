@@ -1,32 +1,31 @@
 'use client';
 
 import HabitDetail from "@/components/habits/habit-detail";
-import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import type { Habit, HabitTemplate } from "@/lib/types";
-import { doc } from "firebase/firestore";
 import { useParams, notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useEffect, useState } from "react";
 
 export default function HabitDetailPage() {
     const params = useParams();
     const id = params.id as string;
-    const { firestore, user, isUserLoading: isUserAuthLoading } = useFirebase();
+    
+    const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
+    const [templates, setTemplates] = useLocalStorage<HabitTemplate[]>('habit-templates', []);
+    
+    const [isLoading, setIsLoading] = useState(true);
+    
+    const habit = habits.find(h => h.id === id) || null;
+    const template = habit ? templates.find(t => t.id === habit.templateId) || null : null;
 
-    const habitRef = useMemoFirebase(() => {
-        if (!firestore || !user || !id) return null;
-        return doc(firestore, 'users', user.uid, 'habits', id);
-    }, [firestore, user, id]);
+    useEffect(() => {
+        const timer = setTimeout(() => setIsLoading(false), 300);
+        return () => clearTimeout(timer);
+    }, []);
 
-    const { data: habit, isLoading: isHabitLoading } = useDoc<Habit>(habitRef);
 
-    const templateRef = useMemoFirebase(() => {
-        if (!firestore || !habit?.templateId) return null;
-        return doc(firestore, 'habitTemplates', habit.templateId);
-    }, [firestore, habit]);
-
-    const { data: template, isLoading: isTemplateLoading } = useDoc<HabitTemplate>(templateRef);
-
-    if (isUserAuthLoading || isHabitLoading) {
+    if (isLoading) {
         return (
             <div className="space-y-8">
                 <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -51,9 +50,9 @@ export default function HabitDetailPage() {
         );
     }
 
-    if (!user || !habit) {
+    if (!habit) {
         notFound();
     }
     
-    return <HabitDetail habit={habit} template={template || null} isTemplateLoading={isTemplateLoading} />;
+    return <HabitDetail habit={habit} template={template || null} />;
 }

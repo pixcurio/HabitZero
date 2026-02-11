@@ -3,13 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { Habit, HabitTemplate } from "@/lib/types";
+import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
 import { Calendar, Edit, Target, Trash2, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useFirestore } from "@/firebase";
 import { handleIncrement, logCraving, logMissedDay, logRelapse } from "@/lib/habit-actions";
 import {
   Accordion,
@@ -18,17 +17,23 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
-
-export default function HabitDetail({ habit, template, isTemplateLoading }: { habit: Habit, template: HabitTemplate | null, isTemplateLoading: boolean }) {
+export default function HabitDetail({ habit, template }: { habit: Habit, template: HabitTemplate | null }) {
     const { toast } = useToast();
-    const firestore = useFirestore();
+    const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
+    const [events, setEvents] = useLocalStorage<HabitEvent[]>('habit-events', []);
 
     const isCompleted = habit.status === 'completed';
 
     const onIncrement = () => {
-      const { goalReached, completed } = handleIncrement(firestore, habit);
-      if (goalReached && !completed) {
+      const { updatedHabit, newEvent } = handleIncrement(habit);
+      const goalReached = updatedHabit.status === 'completed';
+      
+      setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+      setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
+
+      if (goalReached && !isCompleted) {
         toast({
           title: `🎉 Goal Achieved!`,
           description: `You've completed your goal for "${habit.name}".`,
@@ -39,7 +44,9 @@ export default function HabitDetail({ habit, template, isTemplateLoading }: { ha
     };
 
     const onLogMissedDay = () => {
-        logMissedDay(firestore, habit);
+        const { updatedHabit, newEvent } = logMissedDay(habit);
+        setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+        setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
         toast({
             title: "Missed Day Logged",
             description: "Don't worry, one day doesn't break a habit. Keep going!",
@@ -47,7 +54,8 @@ export default function HabitDetail({ habit, template, isTemplateLoading }: { ha
     };
 
     const onLogCraving = () => {
-        logCraving(firestore, habit);
+        const { newEvent } = logCraving(habit);
+        setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
         toast({
             title: "Craving Logged",
             description: "You've successfully logged a craving. Stay strong!",
@@ -55,7 +63,9 @@ export default function HabitDetail({ habit, template, isTemplateLoading }: { ha
     };
 
     const onLogRelapse = () => {
-        logRelapse(firestore, habit);
+        const { updatedHabit, newEvent } = logRelapse(habit);
+        setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+        setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
         toast({
             title: "Relapse Logged",
             description: "It's okay. Every journey has its setbacks. Get back on track.",
@@ -183,13 +193,7 @@ export default function HabitDetail({ habit, template, isTemplateLoading }: { ha
                         <CardDescription>Custom strategies based on the science of behavior change.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {isTemplateLoading ? (
-                            <div className="space-y-4">
-                                <Skeleton className="h-10 w-full" />
-                                <Skeleton className="h-10 w-full" />
-                                <Skeleton className="h-10 w-full" />
-                            </div>
-                        ) : template ? (
+                        {template ? (
                             <Accordion type="single" collapsible className="w-full">
                                 {template.cueRoutineRewardTemplate && <AccordionItem value="item-1">
                                     <AccordionTrigger>Cue, Routine, Reward</AccordionTrigger>
@@ -224,7 +228,7 @@ export default function HabitDetail({ habit, template, isTemplateLoading }: { ha
                                 </AccordionItem>}
                             </Accordion>
                         ) : (
-                            <p className="text-muted-foreground text-center py-4">Your AI-powered strategy is being generated. Check back soon.</p>
+                            <p className="text-muted-foreground text-center py-4">No AI-powered strategy found for this habit.</p>
                         )}
                     </CardContent>
                 </Card>

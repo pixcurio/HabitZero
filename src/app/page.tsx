@@ -1,23 +1,25 @@
 'use client';
 
 import HabitCard from "@/components/habits/habit-card";
-import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
 import type { Habit } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useEffect, useState } from "react";
 
 export default function Home() {
-  const { firestore, user } = useFirebase();
+  const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const habitsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, 'users', user.uid, 'habits');
-  }, [firestore, user]);
-
-  const { data: habits, isLoading } = useCollection<Habit>(habitsQuery);
+  useEffect(() => {
+    // Simulate loading for better UX, even though local storage is synchronous
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (isLoading) {
     return (

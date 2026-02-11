@@ -12,23 +12,31 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import SegmentedProgressBar from "./segmented-progress-bar";
-import type { Habit } from "@/lib/types";
+import type { Habit, HabitEvent } from "@/lib/types";
 import { Plus, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from '../ui/badge';
-import { useFirestore } from '@/firebase';
 import { handleIncrement, logCraving } from '@/lib/habit-actions';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function HabitCard({ habit }: { habit: Habit }) {
-  const firestore = useFirestore();
   const { toast } = useToast();
+  const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
+  const [events, setEvents] = useLocalStorage<HabitEvent[]>('habit-events', []);
   
   const isCompleted = habit.status === 'completed';
 
   const onIncrement = () => {
-    const { goalReached, completed } = handleIncrement(firestore, habit);
-    if (goalReached && !completed) {
+    const { updatedHabit, newEvent } = handleIncrement(habit);
+    const goalReached = updatedHabit.status === 'completed';
+
+    // Update habit state
+    setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+    // Add new event
+    setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
+
+    if (goalReached && !isCompleted) {
       toast({
         title: `🎉 Goal Achieved!`,
         description: `You've completed your goal for "${habit.name}".`,
@@ -39,7 +47,8 @@ export default function HabitCard({ habit }: { habit: Habit }) {
   };
 
   const onLogCraving = () => {
-    logCraving(firestore, habit);
+    const { newEvent } = logCraving(habit);
+    setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
     toast({ title: "Craving Logged", description: "You've successfully logged a craving. Stay strong!"});
   }
 
@@ -65,7 +74,7 @@ export default function HabitCard({ habit }: { habit: Habit }) {
       return null;
   }
 
-  // A simple insight based on streak. This can be replaced by AI-generated insights later.
+  // A simple insight based on streak.
   const insight = `Current streak: ${habit.currentStreakDays} day${habit.currentStreakDays === 1 ? '' : 's'}.`;
 
   return (

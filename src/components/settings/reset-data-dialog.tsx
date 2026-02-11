@@ -13,44 +13,29 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { collection, query, getDocs, deleteDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { Habit } from '@/lib/types';
 
 export default function ResetDataDialog() {
-    const { firestore, user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
+    const [, setHabits] = useLocalStorage<Habit[]>('habits', []);
+    const [, setTemplates] = useLocalStorage('habit-templates', []);
+    const [, setEvents] = useLocalStorage('habit-events', []);
+
 
     const handleReset = async () => {
-        if (!user || !firestore) {
-            toast({
-                variant: "destructive",
-                title: "Error",
-                description: "You must be logged in to perform this action.",
-            });
-            return;
-        }
-
         setIsDeleting(true);
         try {
-            const habitsQuery = query(collection(firestore, 'users', user.uid, 'habits'));
-            const habitsSnapshot = await getDocs(habitsQuery);
-
-            for (const habitDoc of habitsSnapshot.docs) {
-                // Delete events subcollection first
-                const eventsQuery = query(collection(habitDoc.ref, 'events'));
-                const eventsSnapshot = await getDocs(eventsQuery);
-                const eventDeletes = eventsSnapshot.docs.map(doc => deleteDoc(doc.ref));
-                await Promise.all(eventDeletes);
-                
-                // Then delete the habit document itself
-                await deleteDoc(habitDoc.ref);
-            }
+            // Clear all data from local storage
+            setHabits([]);
+            setTemplates([]);
+            setEvents([]);
             
             toast({
                 title: "Data Reset Successful",
@@ -80,7 +65,7 @@ export default function ResetDataDialog() {
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This action is permanent and cannot be undone. All your habits, progress, and event logs will be deleted forever.
+                        This action is permanent and cannot be undone. All your habits, progress, and event logs will be deleted forever from this device.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
