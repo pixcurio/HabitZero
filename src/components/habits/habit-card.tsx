@@ -13,11 +13,11 @@ import {
 import { Button } from "@/components/ui/button";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import type { Habit, HabitEvent } from "@/lib/types";
-import { Plus, Zap } from 'lucide-react';
+import { Plus, Zap, AlertTriangle, Forward } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from '../ui/badge';
-import { handleIncrement, logCraving } from '@/lib/habit-actions';
+import { handleIncrement, logCraving, logMissedDay, logRelapse } from '@/lib/habit-actions';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function HabitCard({ habit }: { habit: Habit }) {
@@ -54,25 +54,62 @@ export default function HabitCard({ habit }: { habit: Habit }) {
     const { newEvent } = logCraving(habit);
     setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
     toast({ title: "Craving Logged", description: "You've successfully logged a craving. Stay strong!"});
-  }
+  };
+
+  const onLogMissedDay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const { updatedHabit, newEvent } = logMissedDay(habit);
+    setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+    setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
+    toast({
+        title: "Missed Day Logged",
+        description: "Don't worry, one day doesn't break a habit. Keep going!",
+    });
+  };
+
+  const onLogRelapse = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const { updatedHabit, newEvent } = logRelapse(habit);
+    setHabits(habits.map(h => h.id === habit.id ? { ...h, ...updatedHabit } : h));
+    setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
+    toast({
+        title: "Relapse Logged",
+        description: "It's okay. Every journey has its setbacks. Get back on track.",
+        variant: "destructive",
+    });
+  };
 
   const renderQuickActions = () => {
       if (isCompleted) return null;
 
       if (habit.habitType === 'build') {
           return (
-             <Button variant="outline" size="sm" onClick={onIncrement}>
-                <Plus className="mr-2 h-4 w-4" />
-                Mark as Done
-            </Button>
+             <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={onIncrement}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Mark as Done
+                </Button>
+                 <Button variant="outline" size="sm" onClick={onLogMissedDay}>
+                    <Forward className="mr-2 h-4 w-4" />
+                    Missed
+                </Button>
+            </div>
           );
       }
       if (habit.habitType === 'break') {
           return (
-            <Button variant="outline" size="sm" onClick={onLogCraving}>
-                <Zap className="mr-2 h-4 w-4 text-yellow-500" />
-                Log Craving
-            </Button>
+            <div className="flex justify-between items-center w-full">
+                <Button variant="destructive" size="sm" onClick={onLogRelapse}>
+                    <AlertTriangle className="mr-2 h-4 w-4" />
+                    Relapse
+                </Button>
+                <Button variant="outline" size="sm" onClick={onLogCraving}>
+                    <Zap className="mr-2 h-4 w-4 text-yellow-500" />
+                    Log Craving
+                </Button>
+            </div>
           );
       }
       return null;
@@ -107,10 +144,8 @@ export default function HabitCard({ habit }: { habit: Habit }) {
                 totalAccumulatedDays={habit.totalAccumulatedDays} 
             />
         </CardContent>
-        <CardFooter className="flex justify-start items-center min-h-[64px]">
-            <div className="flex gap-2">
-                {renderQuickActions()}
-            </div>
+        <CardFooter className="flex items-center min-h-[64px]">
+            {renderQuickActions()}
         </CardFooter>
         </Card>
     </Link>
