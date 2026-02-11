@@ -28,7 +28,7 @@ export type Habit = {
     }[];
     negativeEventCount: number;
     relapseRiskScore: number;
-    relapseRiskLevel?: 'low' | 'moderate' | 'high';
+    relapseRiskLevel: 'low' | 'moderate' | 'high';
     templateId: string;
     status: 'active' | 'completed' | 'paused';
     createdAt: Timestamp;

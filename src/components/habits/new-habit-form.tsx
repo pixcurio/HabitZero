@@ -19,9 +19,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
-import { collection, serverTimestamp } from "firebase/firestore";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import type { Habit } from "@/lib/types";
+import { collection, doc, serverTimestamp } from "firebase/firestore";
+import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import type { Habit, HabitTemplate } from "@/lib/types";
 import { onHabitCreate } from "@/ai/flows/on-habit-create";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -39,7 +39,6 @@ const formSchema = z.object({
   socialReinforcement: z.string({ required_error: "Please make a selection." }),
   withdrawal: z.string().optional(),
 }).refine(data => {
-    // Withdrawal is only required for 'break' habits
     if (data.habitType === 'break') {
         return data.withdrawal !== undefined;
     }
@@ -82,6 +81,8 @@ export default function NewHabitForm() {
         try {
             const { difficultyScore, difficultyLevel, targetDays, normalizedType } = await onHabitCreate(values);
             
+            const templateId = `template_${normalizedType}_${difficultyLevel.toLowerCase()}`;
+            
             const newHabit: Omit<Habit, 'id'> = {
                 userId: user.uid,
                 name: values.name,
@@ -94,15 +95,42 @@ export default function NewHabitForm() {
                 totalAccumulatedDays: 0,
                 laps: [],
                 negativeEventCount: 0,
-                relapseRiskScore: difficultyScore, // Initial risk is based on difficulty
+                relapseRiskScore: difficultyScore,
+                relapseRiskLevel: 'low',
                 status: 'active',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-                templateId: `template_${normalizedType}_${difficultyLevel.toLowerCase()}`, // Placeholder
+                templateId: templateId,
+            };
+
+            const newHabitTemplate: Omit<HabitTemplate, 'id'> = {
+                habitType: values.habitType,
+                normalizedType: normalizedType,
+                difficultyLevel: difficultyLevel,
+                defaultTargetDays: targetDays,
+                cueRoutineRewardTemplate: "This is a placeholder for the cue, routine, and reward loop. The AI will generate a detailed strategy here.",
+                motivationFrictionTemplate: "This is a placeholder for the motivation vs. friction analysis. The AI will provide insights on how to make your habit easier to stick with.",
+                identityNotesTemplate: "This is a placeholder for identity-related notes. The AI will help you connect this habit to the person you want to become.",
+                relapseRiskProfile: "This is a placeholder for the relapse risk profile. The AI will outline potential challenges and how to overcome them.",
+                recommendedReplacements: ["Placeholder action 1", "Placeholder action 2"],
+                recommendedSupportingActions: ["Placeholder support action 1"],
+                microSupportMessages: ["You can do it!", "One day at a time.", "Progress, not perfection."],
+                triggerTags: ["morning", "work", "stress"],
+                cravingQuestions: ["What are you feeling right now?", "What's the real need behind this craving?"],
+                relapseOrMissQuestions: ["What was the trigger?", "How can you handle this trigger differently next time?"],
+                strategyBlocks: ["Mindfulness exercises", "If-then planning"],
+                version: 1,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                difficultyScoreRange: { min: 0, max: 0},
             };
 
             const habitsCollection = collection(firestore, 'users', user.uid, 'habits');
+            const templateRef = doc(firestore, 'habitTemplates', templateId);
+
             addDocumentNonBlocking(habitsCollection, newHabit);
+            setDocumentNonBlocking(templateRef, newHabitTemplate, { merge: true });
+
 
             toast({
                 title: "Habit Created!",
@@ -314,7 +342,7 @@ export default function NewHabitForm() {
                     />
                 )}
 
-                <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90">
+                <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90">
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {isSubmitting ? "Creating Plan..." : "Create Habit"}
                 </Button>
