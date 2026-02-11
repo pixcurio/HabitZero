@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { Habit } from "@/lib/types";
+import type { Habit, HabitTemplate } from "@/lib/types";
 import { Calendar, Edit, Target, Trash2, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
@@ -11,9 +11,16 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useFirestore } from "@/firebase";
 import { handleIncrement, logCraving, logMissedDay, logRelapse } from "@/lib/habit-actions";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
-export default function HabitDetail({ habit }: { habit: Habit }) {
+export default function HabitDetail({ habit, template, isTemplateLoading }: { habit: Habit, template: HabitTemplate | null, isTemplateLoading: boolean }) {
     const { toast } = useToast();
     const firestore = useFirestore();
 
@@ -170,21 +177,55 @@ export default function HabitDetail({ habit }: { habit: Habit }) {
                     </Card>
                 </div>
 
-                {/* Placeholder for future sections from the blueprint */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>AI-Generated Plan</CardTitle>
-                        <CardDescription>Strategies and insights tailored to your habit. (Coming soon)</CardDescription>
+                        <CardTitle>AI-Powered Strategy</CardTitle>
+                        <CardDescription>Custom strategies based on the science of behavior change.</CardDescription>
                     </CardHeader>
-                    <CardContent className="text-muted-foreground">
-                        <p>This section will contain AI-generated content based on the habit template, including:</p>
-                        <ul className="list-disc pl-5 mt-2 space-y-1">
-                            <li>Cue-Routine-Reward analysis</li>
-                            <li>Motivation vs. Friction insights</li>
-                            <li>Identity notes</li>
-                            <li>Relapse risk assessment</li>
-                            <li>Recommended replacement actions</li>
-                        </ul>
+                    <CardContent>
+                        {isTemplateLoading ? (
+                            <div className="space-y-4">
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full" />
+                            </div>
+                        ) : template ? (
+                            <Accordion type="single" collapsible className="w-full">
+                                {template.cueRoutineRewardTemplate && <AccordionItem value="item-1">
+                                    <AccordionTrigger>Cue, Routine, Reward</AccordionTrigger>
+                                    <AccordionContent>
+                                        <p className="whitespace-pre-wrap">{template.cueRoutineRewardTemplate}</p>
+                                    </AccordionContent>
+                                </AccordionItem>}
+                                {template.motivationFrictionTemplate && <AccordionItem value="item-2">
+                                    <AccordionTrigger>Motivation vs. Friction</AccordionTrigger>
+                                    <AccordionContent>
+                                        <p className="whitespace-pre-wrap">{template.motivationFrictionTemplate}</p>
+                                    </AccordionContent>
+                                </AccordionItem>}
+                                {template.identityNotesTemplate && <AccordionItem value="item-3">
+                                    <AccordionTrigger>Identity Note</AccordionTrigger>
+                                    <AccordionContent>
+                                       <p className="whitespace-pre-wrap">{template.identityNotesTemplate}</p>
+                                    </AccordionContent>
+                                </AccordionItem>}
+                                {(template.recommendedReplacements?.length > 0 || template.recommendedSupportingActions?.length > 0) && <AccordionItem value="item-4">
+                                    <AccordionTrigger>Recommended Actions</AccordionTrigger>
+                                    <AccordionContent>
+                                        <ul className="list-disc pl-5 space-y-2">
+                                            {template.recommendedReplacements?.map((action, i) => (
+                                                <li key={`rep-${i}`}>{action}</li>
+                                            ))}
+                                            {template.recommendedSupportingActions?.map((action, i) => (
+                                                <li key={`sup-${i}`}>{action}</li>
+                                            ))}
+                                        </ul>
+                                    </AccordionContent>
+                                </AccordionItem>}
+                            </Accordion>
+                        ) : (
+                            <p className="text-muted-foreground text-center py-4">Your AI-powered strategy is being generated. Check back soon.</p>
+                        )}
                     </CardContent>
                 </Card>
             </div>

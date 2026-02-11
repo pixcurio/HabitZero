@@ -2,7 +2,7 @@
 
 import HabitDetail from "@/components/habits/habit-detail";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
-import type { Habit } from "@/lib/types";
+import type { Habit, HabitTemplate } from "@/lib/types";
 import { doc } from "firebase/firestore";
 import { useParams, notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,9 +17,16 @@ export default function HabitDetailPage() {
         return doc(firestore, 'users', user.uid, 'habits', id);
     }, [firestore, user, id]);
 
-    const { data: habit, isLoading } = useDoc<Habit>(habitRef);
+    const { data: habit, isLoading: isHabitLoading } = useDoc<Habit>(habitRef);
 
-    if (isLoading) {
+    const templateRef = useMemoFirebase(() => {
+        if (!firestore || !habit?.templateId) return null;
+        return doc(firestore, 'habitTemplates', habit.templateId);
+    }, [firestore, habit]);
+
+    const { data: template, isLoading: isTemplateLoading } = useDoc<HabitTemplate>(templateRef);
+
+    if (isHabitLoading) {
         return (
             <div className="space-y-8">
                 <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -32,9 +39,13 @@ export default function HabitDetailPage() {
                         <Skeleton className="h-10 w-24" />
                     </div>
                 </header>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Skeleton className="md:col-span-1 h-60" />
-                    <Skeleton className="md:col-span-2 h-80" />
+                <div className="space-y-6">
+                    <Skeleton className="h-60" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Skeleton className="h-60" />
+                        <Skeleton className="h-60" />
+                    </div>
+                    <Skeleton className="h-80" />
                 </div>
             </div>
         );
@@ -44,5 +55,5 @@ export default function HabitDetailPage() {
         notFound();
     }
     
-    return <HabitDetail habit={habit} />;
+    return <HabitDetail habit={habit} template={template || null} isTemplateLoading={isTemplateLoading} />;
 }
