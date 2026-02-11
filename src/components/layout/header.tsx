@@ -1,6 +1,15 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Ban, PlusCircle } from 'lucide-react';
+import { Ban, PlusCircle, User, Settings, LogOut } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 
 export default function Header() {
   return (
@@ -19,6 +28,28 @@ export default function Header() {
               New Habit
             </Link>
           </Button>
+           <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Settings className="h-5 w-5" />
+                <span className="sr-only">User menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Settings</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/settings">
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>General</span>
+                </Link>
+              </DropdownMenuItem>
+               <DropdownMenuItem disabled>
+                <User className="mr-2 h-4 w-4" />
+                <span>Account (Coming Soon)</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
