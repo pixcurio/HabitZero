@@ -3,7 +3,7 @@
 import type { Habit, HabitEvent } from '@/lib/types';
 
 
-export const handleIncrement = (habit: Habit): { updatedHabit: Partial<Habit>, newEvent: Omit<HabitEvent, 'id' | 'userId'> } => {
+export const handleIncrement = (habit: Habit): { updatedHabit: Partial<Habit>, newEvent: Omit<HabitEvent, 'id'> } => {
   const isCompleted = habit.status === 'completed';
   if (isCompleted) return { updatedHabit: {}, newEvent: {} as any };
 
