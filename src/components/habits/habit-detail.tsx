@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
-import { Calendar, Target, Trash2, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
+import { Calendar, Target, Zap, Plus, AlertTriangle, Forward } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import DeleteHabitDialog from "./delete-habit-dialog";
 
 export default function HabitDetail({ habit, template }: { habit: Habit, template: HabitTemplate | null }) {
     const { toast } = useToast();
@@ -113,9 +114,6 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                 <div>
                     <h1 className="text-3xl font-bold font-headline">{habit.name}</h1>
                     <p className="text-muted-foreground">Manage your habit and track your long-term progress.</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button variant="destructive" onClick={() => toast({title: "Delete not implemented", variant: "destructive"})}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
                 </div>
             </header>
 
@@ -229,6 +227,30 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                             <p className="text-muted-foreground text-center py-4">No AI-powered strategy found for this habit.</p>
                         )}
                     </CardContent>
+                </Card>
+            </div>
+            
+            <Separator />
+            
+            <div className="pt-2">
+                 <Card className="border-destructive/50">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-destructive">
+                            <AlertTriangle className="h-5 w-5" />
+                            Danger Zone
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p className="font-semibold">Delete This Habit</p>
+                                <p className="text-sm text-muted-foreground">Once you delete a habit, there is no going back. Please be certain.</p>
+                            </div>
+                            <div className="mt-4 sm:mt-0">
+                                <DeleteHabitDialog habit={habit} />
+                            </div>
+                        </div>
+                   </CardContent>
                 </Card>
             </div>
         </div>
