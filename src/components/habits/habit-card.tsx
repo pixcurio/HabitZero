@@ -27,7 +27,9 @@ export default function HabitCard({ habit }: { habit: Habit }) {
   
   const isCompleted = habit.status === 'completed';
 
-  const onIncrement = () => {
+  const onIncrement = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
     const { updatedHabit, newEvent } = handleIncrement(habit);
     const goalReached = updatedHabit.status === 'completed';
 
@@ -46,7 +48,9 @@ export default function HabitCard({ habit }: { habit: Habit }) {
     }
   };
 
-  const onLogCraving = () => {
+  const onLogCraving = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
     const { newEvent } = logCraving(habit);
     setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
     toast({ title: "Craving Logged", description: "You've successfully logged a craving. Stay strong!"});
@@ -78,38 +82,37 @@ export default function HabitCard({ habit }: { habit: Habit }) {
   const insight = `Current streak: ${habit.currentStreakDays} day${habit.currentStreakDays === 1 ? '' : 's'}.`;
 
   return (
-    <Card className="flex flex-col h-full transition-shadow duration-300 hover:shadow-lg dark:hover:shadow-primary/20">
-      <CardHeader>
-        <div className="flex justify-between items-start">
-            <CardTitle className="font-headline text-xl pr-2">{habit.name}</CardTitle>
-            <Badge variant={habit.habitType === 'build' ? 'default' : 'destructive'} className="capitalize shrink-0">
-                {habit.habitType}
-            </Badge>
-        </div>
-        <CardDescription className={cn("transition-colors", isCompleted && "text-accent font-semibold")}>
-            {isCompleted ? "Completed!" : insight}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow space-y-4">
-        <div className="text-center">
-            <span className="text-3xl font-bold text-primary">{habit.totalAccumulatedDays}</span>
-            <span className="text-muted-foreground"> / {habit.targetDays} total days</span>
-        </div>
-        <SegmentedProgressBar 
-            laps={habit.laps} 
-            currentStreak={habit.currentStreakDays} 
-            targetDays={habit.targetDays} 
-            totalAccumulatedDays={habit.totalAccumulatedDays} 
-        />
-      </CardContent>
-      <CardFooter className="flex justify-between items-center min-h-[64px]">
-        <div className="flex gap-2">
-            {renderQuickActions()}
-        </div>
-        <Button variant="ghost" asChild>
-          <Link href={`/habit/${habit.id}`}>Details</Link>
-        </Button>
-      </CardFooter>
-    </Card>
+    <Link href={`/habit/${habit.id}`} className="flex h-full group">
+        <Card className="flex flex-col h-full w-full transition-shadow duration-300 group-hover:shadow-lg dark:group-hover:shadow-primary/20">
+        <CardHeader>
+            <div className="flex justify-between items-start">
+                <CardTitle className="font-headline text-xl pr-2">{habit.name}</CardTitle>
+                <Badge variant={habit.habitType === 'build' ? 'default' : 'destructive'} className="capitalize shrink-0">
+                    {habit.habitType}
+                </Badge>
+            </div>
+            <CardDescription className={cn("transition-colors", isCompleted && "text-accent font-semibold")}>
+                {isCompleted ? "Completed!" : insight}
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="flex-grow space-y-4">
+            <div className="text-center">
+                <span className="text-3xl font-bold text-primary">{habit.totalAccumulatedDays}</span>
+                <span className="text-muted-foreground"> / {habit.targetDays} total days</span>
+            </div>
+            <SegmentedProgressBar 
+                laps={habit.laps} 
+                currentStreak={habit.currentStreakDays} 
+                targetDays={habit.targetDays} 
+                totalAccumulatedDays={habit.totalAccumulatedDays} 
+            />
+        </CardContent>
+        <CardFooter className="flex justify-start items-center min-h-[64px]">
+            <div className="flex gap-2">
+                {renderQuickActions()}
+            </div>
+        </CardFooter>
+        </Card>
+    </Link>
   );
 }
