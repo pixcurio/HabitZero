@@ -16,15 +16,47 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function HabitDetail({ habit, template }: { habit: Habit, template: HabitTemplate | null }) {
     const { toast } = useToast();
     const [habits, setHabits] = useLocalStorage<Habit[]>('habits', []);
     const [events, setEvents] = useLocalStorage<HabitEvent[]>('habit-events', []);
 
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    const [editedName, setEditedName] = useState(habit.name);
+
+    useEffect(() => {
+        setEditedName(habit.name);
+    }, [habit.name]);
+
     const isCompleted = habit.status === 'completed';
+
+    const handleSaveEdit = () => {
+        if (editedName.trim() === "") {
+            toast({
+                variant: "destructive",
+                title: "Invalid Name",
+                description: "Habit name cannot be empty.",
+            });
+            return;
+        }
+        
+        const updatedHabits = habits.map(h => 
+            h.id === habit.id ? { ...h, name: editedName, updatedAt: new Date().toISOString() } : h
+        );
+        setHabits(updatedHabits);
+        
+        toast({
+            title: "Habit Updated",
+            description: `Your habit has been renamed to "${editedName}".`,
+        });
+        setIsEditDialogOpen(false);
+    };
 
     const onIncrement = () => {
       const { updatedHabit, newEvent } = handleIncrement(habit);
@@ -116,7 +148,32 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                     <p className="text-muted-foreground">Manage your habit and track your long-term progress.</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                    <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Edit Habit</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="name" className="text-right">
+                                        Name
+                                    </Label>
+                                    <Input
+                                        id="name"
+                                        value={editedName}
+                                        onChange={(e) => setEditedName(e.target.value)}
+                                        className="col-span-3"
+                                    />
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button onClick={handleSaveEdit}>Save changes</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                     <Button variant="destructive" onClick={() => toast({title: "Delete not implemented", variant: "destructive"})}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
                 </div>
             </header>
