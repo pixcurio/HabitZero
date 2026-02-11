@@ -47,10 +47,10 @@ const handleStreakReset = (habit: Habit): { updatedHabit: Partial<Habit> } => {
     return { updatedHabit: updates };
 }
 
-export const logCraving = (habit: Habit): { newEvent: Omit<HabitEvent, 'id'> } => {
+export const logUrgeResisted = (habit: Habit): { newEvent: Omit<HabitEvent, 'id'> } => {
     const newEvent: Omit<HabitEvent, 'id'> = {
         habitId: habit.id,
-        type: 'craving',
+        type: 'urge',
         createdAt: new Date().toISOString(),
         // Placeholders for now, will be replaced with a modal form later.
         intensity: 5,

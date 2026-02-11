@@ -13,11 +13,11 @@ import {
 import { Button } from "@/components/ui/button";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import type { Habit, HabitEvent } from "@/lib/types";
-import { Plus, Zap, AlertTriangle, Forward } from 'lucide-react';
+import { Plus, Shield, AlertTriangle, Forward } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from '../ui/badge';
-import { handleIncrement, logCraving, logMissedDay, logRelapse } from '@/lib/habit-actions';
+import { handleIncrement, logUrgeResisted, logMissedDay, logRelapse } from '@/lib/habit-actions';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function HabitCard({ habit }: { habit: Habit }) {
@@ -48,12 +48,12 @@ export default function HabitCard({ habit }: { habit: Habit }) {
     }
   };
 
-  const onLogCraving = (e: React.MouseEvent) => {
+  const onLogUrgeResisted = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    const { newEvent } = logCraving(habit);
+    const { newEvent } = logUrgeResisted(habit);
     setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
-    toast({ title: "Craving Logged", description: "You've successfully logged a craving. Stay strong!"});
+    toast({ title: "Urge Resisted!", description: "Great job. You're building strength!"});
   };
 
   const onLogMissedDay = (e: React.MouseEvent) => {
@@ -105,9 +105,9 @@ export default function HabitCard({ habit }: { habit: Habit }) {
                     <AlertTriangle className="mr-2 h-4 w-4" />
                     Relapse
                 </Button>
-                <Button variant="default" size="sm" onClick={onLogCraving}>
-                    <Zap className="mr-2 h-4 w-4" />
-                    Log Craving
+                <Button variant="default" size="sm" onClick={onLogUrgeResisted}>
+                    <Shield className="mr-2 h-4 w-4" />
+                    Fought Urge
                 </Button>
             </div>
           );

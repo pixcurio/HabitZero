@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Habit, HabitEvent, HabitTemplate } from "@/lib/types";
-import { Calendar, Target, Zap, Plus, AlertTriangle, Forward, Bot } from "lucide-react";
+import { Calendar, Target, Shield, Plus, AlertTriangle, Forward, Bot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SegmentedProgressBar from "./segmented-progress-bar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { handleIncrement, logCraving, logMissedDay, logRelapse } from "@/lib/habit-actions";
+import { handleIncrement, logUrgeResisted, logMissedDay, logRelapse } from "@/lib/habit-actions";
 import {
   Accordion,
   AccordionContent,
@@ -53,12 +53,12 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
         });
     };
 
-    const onLogCraving = () => {
-        const { newEvent } = logCraving(habit);
+    const onLogUrgeResisted = () => {
+        const { newEvent } = logUrgeResisted(habit);
         setEvents([...events, { ...newEvent, id: crypto.randomUUID() }]);
         toast({
-            title: "Craving Logged",
-            description: "You've successfully logged a craving. Stay strong!",
+            title: "Urge Resisted!",
+            description: "You've successfully resisted an urge. That's a huge win!",
         });
     };
 
@@ -97,9 +97,9 @@ export default function HabitDetail({ habit, template }: { habit: Habit, templat
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Log Relapse
                     </Button>
-                    <Button onClick={onLogCraving}>
-                        <Zap className="mr-2 h-4 w-4" />
-                        Log Craving
+                    <Button onClick={onLogUrgeResisted}>
+                        <Shield className="mr-2 h-4 w-4" />
+                        Fought Urge
                     </Button>
                 </div>
             );

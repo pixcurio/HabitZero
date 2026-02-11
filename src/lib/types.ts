@@ -62,7 +62,7 @@ export type HabitTemplate = {
 export type HabitEvent = {
     id: string;
     habitId: string;
-    type: 'craving' | 'relapse' | 'missed' | 'done' | 'urge';
+    type: 'relapse' | 'missed' | 'done' | 'urge';
     intensity?: number;
     triggerTags?: string[];
     resisted?: boolean;
